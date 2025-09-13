@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tetris Vibe</title>
+  <style>
+    body {
+      background: #222;
+      color: white;
+      text-align: center;
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #game-container {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    canvas {
+      background: black;
+      border: 2px solid white;
+    }
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    #info p {
+        margin: 5px 0;
+        font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tetris Vibe</h1>
+  <div id="game-container">
+    <div class="side-panel">
+      <h2>HOLD</h2>
+      <canvas id="hold" width="80" height="80"></canvas>
+    </div>
+    <canvas id="tetris" width="240" height="400"></canvas>
+    <div class="side-panel">
+      <h2>NEXT</h2>
+      <canvas id="next" width="80" height="80"></canvas>
+      <div id="info">
+        <h2>STATUS</h2>
+        <p>Score: <span id="score">0</span></p>
+        <p>Lines: <span id="lines">0</span></p>
+      </div>
+    </div>
+  </div>
+  <div>
+    <p>方向鍵 ← → 控制移動，上鍵旋轉，下鍵加速</p>
+    <p>空白鍵：直接落下 | C 鍵：暫存/交換方塊</p>
+  </div>
+  <script src="tetris.js"></script>
+</body>
+</html>
