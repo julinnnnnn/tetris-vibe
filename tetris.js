@@ -1,38 +1,41 @@
+// **關鍵修改**：將基礎方塊尺寸調整為 24
+const BLOCK_SIZE = 24;
+
 const canvas = document.getElementById('tetris');
 const context = canvas.getContext('2d');
-context.scale(20, 20);
+context.scale(BLOCK_SIZE, BLOCK_SIZE);
 
 const holdCanvas = document.getElementById('hold');
 const holdCtx = holdCanvas.getContext('2d');
-holdCtx.scale(20, 20);
+holdCtx.scale(BLOCK_SIZE, BLOCK_SIZE);
 
 const nextCanvas = document.getElementById('next');
 const nextCtx = nextCanvas.getContext('2d');
-nextCtx.scale(20, 20);
+nextCtx.scale(BLOCK_SIZE, BLOCK_SIZE);
 
 const scoreElement = document.getElementById('score');
 const linesElement = document.getElementById('lines');
 
+const gameOverModal = document.getElementById('game-over-modal');
+const finalScoreElement = document.getElementById('final-score');
+const playAgainBtn = document.getElementById('play-again-btn');
+
 const colors = [
-  null,
-  '#00f0f0', // I
-  '#0000f0', // J
-  '#f0a000', // L
-  '#f0f000', // O
-  '#00f000', // S
-  '#a000f0', // T
-  '#f00000'  // Z
+  null, '#00f0f0', '#0000f0', '#f0a000', '#f0f0f0', // O 方塊改為白色，更亮眼
+  '#00f000', '#a000f0', '#f00000'
 ];
+
+let isGameOver = false;
 
 function createPiece(type) {
   switch (type) {
-    case 'T': return [[0,0,0],[1,1,1],[0,1,0]];
-    case 'O': return [[2,2],[2,2]];
-    case 'L': return [[0,3,0],[0,3,0],[0,3,3]];
-    case 'J': return [[0,4,0],[0,4,0],[4,4,0]];
-    case 'I': return [[0,5,0,0],[0,5,0,0],[0,5,0,0],[0,5,0,0]];
-    case 'S': return [[0,6,6],[6,6,0],[0,0,0]];
-    case 'Z': return [[7,7,0],[0,7,7],[0,0,0]];
+    case 'T': return [[0,0,0],[6,6,6],[0,6,0]]; // T
+    case 'O': return [[4,4],[4,4]];             // O
+    case 'L': return [[0,3,0],[0,3,0],[0,3,3]]; // L
+    case 'J': return [[0,2,0],[0,2,0],[2,2,0]]; // J
+    case 'I': return [[0,1,0,0],[0,1,0,0],[0,1,0,0],[0,1,0,0]]; // I
+    case 'S': return [[0,5,5],[5,5,0],[0,0,0]]; // S
+    case 'Z': return [[7,7,0],[0,7,7],[0,0,0]]; // Z
   }
 }
 
@@ -47,22 +50,14 @@ function drawMatrix(matrix, offset, ctx = context) {
   });
 }
 
-// 畫格線 (修改處)
 function drawGrid(ctx, width, height) {
-  ctx.strokeStyle = '#444'; // 加深格線顏色
-  ctx.lineWidth = 0.1;      // 加粗格線線條
-
+  ctx.strokeStyle = '#444';
+  ctx.lineWidth = 0.08; // 稍微調細格線
   for (let x = 0; x < width; x++) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
   }
   for (let y = 0; y < height; y++) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
   }
 }
 
@@ -77,13 +72,10 @@ function merge(arena, player) {
 }
 
 function collide(arena, player) {
-  const m = player.matrix;
-  const o = player.pos;
+  const [m, o] = [player.matrix, player.pos];
   for (let y = 0; y < m.length; ++y) {
     for (let x = 0; x < m[y].length; ++x) {
-      if (m[y][x] !== 0 &&
-        (arena[y + o.y] &&
-         arena[y + o.y][x + o.x]) !== 0) {
+      if (m[y][x] !== 0 && (arena[y + o.y] && arena[y + o.y][x + o.x]) !== 0) {
         return true;
       }
     }
@@ -93,26 +85,22 @@ function collide(arena, player) {
 
 function arenaSweep() {
   let clearedLines = 0;
-  outer: for (let y = arena.length -1; y >= 0; --y) {
+  outer: for (let y = arena.length - 1; y >= 0; --y) {
     for (let x = 0; x < arena[y].length; ++x) {
-      if (arena[y][x] === 0) {
-        continue outer;
-      }
+      if (arena[y][x] === 0) continue outer;
     }
     arena.splice(y, 1);
     arena.unshift(new Array(arena[0].length).fill(0));
     clearedLines++;
     ++y;
   }
-  if (clearedLines > 0) {
-    updateScore(clearedLines);
-  }
+  if (clearedLines > 0) updateScore(clearedLines);
 }
 
 function rotate(matrix, dir) {
   for (let y = 0; y < matrix.length; ++y) {
     for (let x = 0; x < y; ++x) {
-      [ matrix[x][y], matrix[y][x] ] = [ matrix[y][x], matrix[x][y] ];
+      [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
     }
   }
   if (dir > 0) matrix.forEach(row => row.reverse());
@@ -151,9 +139,7 @@ function playerRotate(dir) {
 }
 
 function playerHardDrop() {
-  while (!collide(arena, player)) {
-    player.pos.y++;
-  }
+  while (!collide(arena, player)) player.pos.y++;
   player.pos.y--;
   merge(arena, player);
   playerReset();
@@ -185,22 +171,27 @@ function playerReset() {
   player.pos.y = 0;
   player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
   holdUsed = false;
+  
   if (collide(arena, player)) {
-    arena.forEach(row => row.fill(0));
-    // 遊戲結束，重置分數
-    score = 0;
-    lines = 0;
-    updateUI();
+    isGameOver = true;
+    finalScoreElement.textContent = score;
+    gameOverModal.classList.add('visible');
   }
 }
 
-// 更新分數與行數 (新增)
 let score = 0;
 let lines = 0;
-const scorePoints = [0, 100, 300, 500, 800]; // 依序為 0, 1, 2, 3, 4 行的分數
+let level = 0;
+const scorePoints = [0, 100, 300, 500, 800];
+
 function updateScore(clearedLines) {
     lines += clearedLines;
-    score += scorePoints[clearedLines];
+    score += scorePoints[clearedLines] * (level + 1);
+    const newLevel = Math.floor(lines / 10);
+    if (newLevel > level) {
+      level = newLevel;
+      dropInterval *= 0.85;
+    }
     updateUI();
 }
 
@@ -210,40 +201,58 @@ function updateUI() {
 }
 
 function draw() {
-  context.fillStyle = '#000';
+  context.fillStyle = 'rgba(0,0,0,0.5)';
   context.fillRect(0, 0, canvas.width, canvas.height);
-
   drawGrid(context, arena[0].length, arena.length);
   drawMatrix(arena, {x:0, y:0});
   drawMatrix(player.matrix, player.pos);
-
-  holdCtx.fillStyle = '#000';
+  
+  holdCtx.fillStyle = 'rgba(0,0,0,0.3)';
   holdCtx.fillRect(0, 0, holdCanvas.width, holdCanvas.height);
   drawGrid(holdCtx, 4, 4);
   if (hold) {
-    drawMatrix(hold, {x:0.5, y:0.5}, holdCtx);
+      const offsetX = (4 - hold[0].length) / 2;
+      const offsetY = (4 - hold.length) / 2;
+      drawMatrix(hold, {x: offsetX, y: offsetY}, holdCtx);
   }
 
-  nextCtx.fillStyle = '#000';
+  nextCtx.fillStyle = 'rgba(0,0,0,0.3)';
   nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
   drawGrid(nextCtx, 4, 4);
   if (nextPiece) {
-    drawMatrix(nextPiece, {x:0.5, y:0.5}, nextCtx);
+      const offsetX = (4 - nextPiece[0].length) / 2;
+      const offsetY = (4 - nextPiece.length) / 2;
+      drawMatrix(nextPiece, {x: offsetX, y: offsetY}, nextCtx);
   }
 }
 
+let animationFrameId;
 function update(time = 0) {
-  const deltaTime = time - lastTime;
-  lastTime = time;
-  dropCounter += deltaTime;
-  if (dropCounter > dropInterval) {
-    playerDrop();
+  if (!isGameOver) {
+    const deltaTime = time - lastTime;
+    lastTime = time;
+    dropCounter += deltaTime;
+    if (dropCounter > dropInterval) playerDrop();
   }
   draw();
-  requestAnimationFrame(update);
+  animationFrameId = requestAnimationFrame(update);
+}
+
+function restartGame() {
+  if (animationFrameId) cancelAnimationFrame(animationFrameId);
+  isGameOver = false;
+  gameOverModal.classList.remove('visible');
+  arena.forEach(row => row.fill(0));
+  score = 0; lines = 0; level = 0;
+  dropInterval = 1000;
+  updateUI();
+  playerReset();
+  lastTime = performance.now();
+  update();
 }
 
 document.addEventListener('keydown', event => {
+  if (isGameOver) return;
   if (event.key === 'ArrowLeft') playerMove(-1);
   else if (event.key === 'ArrowRight') playerMove(1);
   else if (event.key === 'ArrowDown') playerDrop();
@@ -252,12 +261,17 @@ document.addEventListener('keydown', event => {
   else if (event.key.toLowerCase() === 'c') { event.preventDefault(); playerHold(); }
 });
 
-const arena = Array.from({length: 20}, () => new Array(12).fill(0));
+playAgainBtn.addEventListener('click', restartGame);
+
+const ARENA_WIDTH = 12;
+const ARENA_HEIGHT = 20;
+
+const arena = Array.from({length: ARENA_HEIGHT}, () => new Array(ARENA_WIDTH).fill(0));
 const player = { pos: {x:0, y:0}, matrix: null };
 let dropCounter = 0;
 let dropInterval = 1000;
 let lastTime = 0;
 
 playerReset();
-updateUI(); // 初始分數顯示
+updateUI();
 update();
